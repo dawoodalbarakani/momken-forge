@@ -2,13 +2,13 @@ package httpapi
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 type ReadinessCheck func(context.Context) error
@@ -47,7 +47,7 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 func (s *Server) requestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimSpace(r.Header.Get("X-Request-ID"))
-		if id == "" || len(id) > 128 { id = uuid.NewString() }
+		if id == "" || len(id) > 128 { id = newRequestID() }
 		w.Header().Set("X-Request-ID", id)
 		start := time.Now()
 		next.ServeHTTP(w, r)
@@ -55,6 +55,12 @@ func (s *Server) requestID(next http.Handler) http.Handler {
 			"request_id", id, "method", r.Method, "path", r.URL.Path,
 			"duration_ms", time.Since(start).Milliseconds())
 	})
+}
+
+func newRequestID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil { return "unavailable" }
+	return hex.EncodeToString(b[:])
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
