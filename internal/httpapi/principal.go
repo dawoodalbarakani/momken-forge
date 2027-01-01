@@ -21,9 +21,10 @@ func authenticatedUserFromContext(ctx context.Context) (authenticatedUser, bool)
 	return value, ok
 }
 
-// requestPrincipal returns only the server-validated principal installed by
+// PrincipalFromRequest returns only the server-validated principal installed by
 // authenticationMiddleware. Client-supplied identity and role headers are ignored.
-func requestPrincipal(r *http.Request) (authorization.Principal, bool) {
+// It is intended for trusted server-side module resource resolvers and handlers.
+func PrincipalFromRequest(r *http.Request) (authorization.Principal, bool) {
 	value, ok := authenticatedUserFromContext(r.Context())
 	return value.principal, ok
 }
