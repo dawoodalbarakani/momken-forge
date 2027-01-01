@@ -48,7 +48,7 @@ func NewWithAuthorization(logger *slog.Logger, auth *identity.AuthService, limit
 // Protect composes session authentication with deny-by-default permission evaluation.
 // Resource identity must be resolved from trusted server-side data, never request input alone.
 func (s *Server) Protect(action string, resource authorization.ResourceResolver, next http.Handler) http.Handler {
-	return s.authenticationMiddleware(authorization.Require(s.policy, requestPrincipal, resource, action, next))
+	return s.authenticationMiddleware(authorization.Require(s.policy, PrincipalFromRequest, resource, action, next))
 }
 
 func newServer(logger *slog.Logger, auth *identity.AuthService, limiter *LoginLimiter, checks ...ReadinessCheck) *Server {
