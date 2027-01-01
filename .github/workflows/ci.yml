@@ -1,0 +1,35 @@
+name: Foundation CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify license and core documentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s LICENSE
+          test -s README.md
+          test -s CONTRIBUTING.md
+          test -s docs/product/requirements.md
+          test -s docs/architecture/system-architecture.md
+          test -s docs/plan/implementation-roadmap.md
+      - name: Check committed whitespace errors
+        shell: bash
+        run: git show --check --oneline HEAD
