@@ -4,15 +4,15 @@
 
 ## Phase 0 — Product Foundation
 
-Finalize product requirements and architecture; create public repository and AGPL-3.0 license; add ADRs, contribution standards, repository conventions, and initial CI. Acceptance: public repo, correct license, documentation links, and green foundation CI.
+Complete. Public repository, AGPL-3.0 license, requirements, architecture, ADRs, contribution standards, and foundation CI are established.
 
 ## Phase 1 — Core Runtime
 
-**Complete on `feat/phase-1-core-runtime`.** Pin Go 1.25.0. Establish API, worker, and scheduler process entry points; validated environment configuration; JSON structured logging; request IDs; liveness/readiness endpoints; a stable JSON 404 error envelope; graceful API shutdown; worker/scheduler signal cancellation; and unit/integration tests. Dependency-backed readiness probes remain deferred until PostgreSQL and Redis are introduced. Verification: Go CI run #19 passed unit tests, race detector, `go vet`, and all three process builds on commit `ce49ba577c9b3315186930bdf8d9190cde5308c8`. PR #1 remains open; the phase is implemented but not yet merged to `main`.
+**Complete and merged to `main`.** Go 1.25.0 baseline; API, worker, and scheduler entry points; validated environment configuration; structured JSON logging; request IDs; liveness/readiness endpoints; JSON 404 envelope; graceful API shutdown; worker/scheduler cancellation; unit/integration tests. PR #1 was merged after all checks passed. Squash merge commit: `137813b3b427c25a0dc97e4322891a83feb3d6db`.
 
 ## Phase 2 — Identity and Security
 
-Implement users, credentials, secure sessions, password hashing, roles, authorization contracts, and audit. Acceptance: authentication and negative authorization tests pass, including object-level denial.
+**In progress.** Establish users, Argon2id credentials, secure opaque sessions, role authorization, object-level access checks, and audit contracts. Acceptance requires PostgreSQL persistence, HTTP authentication/CSRF integration, and negative authorization tests including object-level denial.
 
 ## Phase 3 — Metadata and Schema Engine
 
@@ -52,4 +52,4 @@ Complete installer, container deployment, upgrades, backup/restore verification,
 
 ## Delivery rules
 
-Keep main releasable; use focused branches for non-trivial changes. No destructive migration without reviewed plan and backup. No production deployment without separate authorization. No phase completion claim without actual evidence.
+Keep main releasable. No destructive migration without reviewed plan and backup. No production deployment without separate authorization. No phase completion claim without actual evidence.
