@@ -27,6 +27,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/live", s.live)
 	mux.HandleFunc("GET /health/ready", s.ready)
+	mux.HandleFunc("/", s.notFound)
 	return s.requestID(mux)
 }
 
@@ -44,10 +45,14 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status":"ready"})
 }
 
+func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
+	writeError(w, http.StatusNotFound, "not_found", "resource not found", w.Header().Get("X-Request-ID"))
+}
+
 func (s *Server) requestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := strings.TrimSpace(r.Header.Get("X-Request-ID"))
-		if id == "" || len(id) > 128 { id = newRequestID() }
+		id := validRequestID(r.Header.Get("X-Request-ID"))
+		if id == "" { id = newRequestID() }
 		w.Header().Set("X-Request-ID", id)
 		start := time.Now()
 		next.ServeHTTP(w, r)
@@ -57,10 +62,27 @@ func (s *Server) requestID(next http.Handler) http.Handler {
 	})
 }
 
+func validRequestID(value string) string {
+	id := strings.TrimSpace(value)
+	if len(id) == 0 || len(id) > 128 { return "" }
+	for _, r := range id {
+		if r < 0x21 || r > 0x7e { return "" }
+	}
+	return id
+}
+
 func newRequestID() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil { return "unavailable" }
 	return hex.EncodeToString(b[:])
+}
+
+func writeError(w http.ResponseWriter, status int, code, message, requestID string) {
+	writeJSON(w, status, map[string]any{
+		"error": map[string]string{
+			"code": code, "message": message, "request_id": requestID,
+		},
+	})
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
