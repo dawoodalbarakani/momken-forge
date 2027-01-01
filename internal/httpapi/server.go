@@ -39,6 +39,7 @@ func NewWithAuthAndLimiter(logger *slog.Logger, auth *identity.AuthService, limi
 
 // NewWithAuthorization configures server-side policy loading for protected module routes.
 func NewWithAuthorization(logger *slog.Logger, auth *identity.AuthService, limiter *LoginLimiter, policy authorization.PolicyLoader, checks ...ReadinessCheck) *Server {
+	if limiter == nil { limiter = NewLoginLimiter(10, time.Minute, nil) }
 	server := newServer(logger, auth, limiter, checks...)
 	server.policy = policy
 	return server
