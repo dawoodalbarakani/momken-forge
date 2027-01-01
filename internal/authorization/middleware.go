@@ -27,7 +27,7 @@ func Require(loader PolicyLoader, principal PrincipalResolver, resource Resource
 			return
 		}
 		target, err := resource(r)
-		if err != nil {
+		if err != nil || target.Type == "" || target.ID == "" {
 			writeAuthorizationError(w, http.StatusNotFound, "resource_not_found")
 			return
 		}
