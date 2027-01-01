@@ -16,6 +16,11 @@ func TestReplaceRolePermissionsIsAtomicAndAudited(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if err := store.CreateUser(ctx, identity.User{ID:id, Email:id+"@example.test", PasswordHash:hash}, []string{"administrator"}); err != nil { t.Fatal(err) }
 	defer store.pool.Exec(context.Background(), "DELETE FROM users WHERE id=$1", id)
+	originalGrants, err := store.ListRolePermissions(ctx, "builder")
+	if err != nil { t.Fatal(err) }
+	defer func() {
+		if err := store.ReplaceRolePermissions(context.Background(), "builder", originalGrants, id); err != nil { t.Errorf("restore builder grants after test: %v", err) }
+	}()
 
 	if err := store.ReplaceRolePermissions(ctx, "builder", []string{"metadata.read", "reports.run", "metadata.read"}, id); err != nil { t.Fatal(err) }
 	grants, err := store.ListRolePermissions(ctx, "builder")
