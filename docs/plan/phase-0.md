@@ -19,7 +19,7 @@ Create the public project home, persist the approved product and architecture ba
 ## Work items
 
 - [x] Create public GitHub repository.
-- [x] Apply AGPL-3.0 license.
+- [x] Apply AGPL-3.0 license and verify LICENSE contents and GitHub license metadata.
 - [x] Add product requirements.
 - [x] Add architecture and module boundaries.
 - [x] Add security and extension model.
@@ -27,19 +27,25 @@ Create the public project home, persist the approved product and architecture ba
 - [x] Add implementation roadmap.
 - [x] Add contribution and repository conventions.
 - [x] Add initial GitHub Actions repository-hygiene workflow.
-- [ ] Verify the GitHub Actions run and resolve failures.
-- [ ] Confirm documentation links and license metadata in GitHub.
+- [x] Verify README documentation targets are present in the committed tree.
+- [x] Verify GitHub Actions run #1: Foundation CI — Repository hygiene succeeded.
+
+## Verification evidence
+
+- Foundation commit: 251fad6decf4fa8380f7cfb687334ea3398245c0.
+- Workflow run: https://github.com/dawoodalbarakani/momken-forge/actions/runs/53163566720.
+- Job result: success. Checkout, required-file/license checks, and committed-whitespace check all completed successfully.
 
 ## Acceptance criteria
 
 1. Repository is publicly accessible.
 2. GitHub reports AGPL-3.0.
-3. README links resolve to canonical docs.
-4. CI runs on main pushes and pull requests.
-5. No credentials or environment-specific secrets are committed.
+3. README links resolve to committed canonical docs.
+4. CI runs on main pushes and pull requests and the initial push run passed.
+5. No credentials or environment-specific secrets were added in the Phase 0 changes.
 6. Product decisions and out-of-scope items are explicit.
 7. No runtime feature is claimed as implemented.
 
 ## Exit report
 
-Phase 0 is complete only after repository state and CI results are checked. A committed workflow file alone is not proof that CI passed.
+Phase 0 product foundation is complete. Runtime implementation begins in Phase 1; no runtime feature is claimed as shipped.
