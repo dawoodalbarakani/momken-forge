@@ -1,10 +1,13 @@
 package httpapi
 
 import (
+	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -61,4 +64,39 @@ func TestAuthenticationMiddlewareRejectsMissingAndRevokedSessions(t *testing.T) 
 	revoked := httptest.NewRecorder()
 	protected.ServeHTTP(revoked, req)
 	if revoked.Code != http.StatusUnauthorized { t.Fatalf("revoked session status %d", revoked.Code) }
+}
+
+type unavailableSessionRepository struct { authStore }
+func (unavailableSessionRepository) FindSession(context.Context, [32]byte) (identity.Session, error) {
+	return identity.Session{}, errors.New("database unavailable")
+}
+
+func TestAuthenticationMiddlewareFailsClosedWhenSessionStoreUnavailable(t *testing.T) {
+	_, store := authHandler(t)
+	service, err := identity.NewAuthService(store, unavailableSessionRepository{authStore:*store}, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
+	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req.AddCookie(&http.Cookie{Name:"momken_session", Value:"synthetic-token"})
+	response := httptest.NewRecorder()
+	protected.ServeHTTP(response, req)
+	if response.Code != http.StatusServiceUnavailable { t.Fatalf("store failure status %d: %s", response.Code, response.Body.String()) }
+}
+
+func TestAuthenticationMiddlewareRejectsDisabledUser(t *testing.T) {
+	_, store := authHandler(t)
+	session, credentials, err := identity.NewSession(store.user.ID, time.Now(), time.Hour)
+	if err != nil { t.Fatal(err) }
+	if err := store.CreateSession(t.Context(), session); err != nil { t.Fatal(err) }
+	store.user.Disabled = true
+	service, err := identity.NewAuthService(store, store, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
+	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req.AddCookie(&http.Cookie{Name:"momken_session", Value:credentials.Token})
+	response := httptest.NewRecorder()
+	protected.ServeHTTP(response, req)
+	if response.Code != http.StatusUnauthorized { t.Fatalf("disabled user status %d", response.Code) }
 }
