@@ -33,7 +33,7 @@ func(s *AuthService)ChangePassword(ctx context.Context,token,currentPassword,new
  user.PasswordHash=newHash;user.UpdatedAt=now
  return LoginResult{User:user.Clone(),Credentials:credentials},nil
 }
-func(s *AuthService)ResolveSession(ctx context.Context,token string)(Session,error){if strings.TrimSpace(token)==""{return Session{},ErrSessionNotFound};session,err:=s.sessions.FindSession(ctx,tokenDigest(token));if err!=nil||!session.ExpiresAt.After(s.now()){return Session{},ErrSessionNotFound};return session,nil}
+func(s *AuthService)ResolveSession(ctx context.Context,token string)(Session,error){if strings.TrimSpace(token)==""{return Session{},ErrSessionNotFound};session,err:=s.sessions.FindSession(ctx,tokenDigest(token));if err!=nil{return Session{},err};if !session.ExpiresAt.After(s.now()){return Session{},ErrSessionNotFound};return session,nil}
 func(s *AuthService)UserByID(ctx context.Context,id string)(User,error){if strings.TrimSpace(id)==""{return User{},ErrUserNotFound};return s.users.FindUserByID(ctx,id)}
 func(s *AuthService)Logout(ctx context.Context,token string)error{if strings.TrimSpace(token)==""{return nil};return s.sessions.DeleteSession(ctx,tokenDigest(token))}
 func(s *AuthService)SecureCookies()bool{return s.secureCookies}
