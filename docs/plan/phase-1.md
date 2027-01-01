@@ -16,7 +16,8 @@ Establish the smallest reliable Go runtime foundation before implementing identi
 - Strict HTTP listen-address and port validation (including IPv6 host syntax).
 - HTTP server read-header and idle timeouts, plus signal-driven graceful shutdown.
 - Worker and scheduler cancellation on SIGINT/SIGTERM.
-- Unit tests for configuration validation, defaults, health behavior, request IDs, and worker cancellation.
+- Unit tests for configuration validation, defaults, health behavior, request IDs, and worker/scheduler cancellation.
+- API integration test proving graceful shutdown waits for an in-flight request to finish.
 - CI gates for unit tests, race detection, go vet, and process builds.
 
 ## Configuration
