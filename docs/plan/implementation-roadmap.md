@@ -8,7 +8,7 @@ Finalize product requirements and architecture; create public repository and AGP
 
 ## Phase 1 — Core Runtime
 
-Pin Go 1.25.0. Establish API, worker, and scheduler process entry points; validated environment configuration; JSON structured logging; request IDs; liveness/readiness endpoints; graceful API shutdown; worker/scheduler signal cancellation; and unit tests. Remaining in this phase: dependency-backed readiness probes and process lifecycle integration tests. Acceptance: unit tests, race detector, vet, and all three builds pass in CI.
+**Complete on `feat/phase-1-core-runtime`.** Pin Go 1.25.0. Establish API, worker, and scheduler process entry points; validated environment configuration; JSON structured logging; request IDs; liveness/readiness endpoints; a stable JSON 404 error envelope; graceful API shutdown; worker/scheduler signal cancellation; and unit/integration tests. Dependency-backed readiness probes remain deferred until PostgreSQL and Redis are introduced. Verification: Go CI run #19 passed unit tests, race detector, `go vet`, and all three process builds on commit `ce49ba577c9b3315186930bdf8d9190cde5308c8`. PR #1 remains open; the phase is implemented but not yet merged to `main`.
 
 ## Phase 2 — Identity and Security
 
