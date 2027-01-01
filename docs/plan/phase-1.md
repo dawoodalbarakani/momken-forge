@@ -11,7 +11,9 @@ Establish the smallest reliable Go runtime foundation before implementing identi
 - Environment configuration with validation for runtime environment, HTTP address/port, and shutdown timeout.
 - JSON structured logging through the standard library.
 - HTTP request IDs, preserving a bounded caller-supplied ID or generating a random ID.
-- Liveness and readiness endpoints.
+- Liveness and readiness endpoints, with injectable dependency checks.
+- Stable JSON error envelope for unknown routes, including machine-readable code, safe message, and request ID.
+- Strict HTTP listen-address and port validation (including IPv6 host syntax).
 - HTTP server read-header and idle timeouts, plus signal-driven graceful shutdown.
 - Worker and scheduler cancellation on SIGINT/SIGTERM.
 - Unit tests for configuration validation, defaults, health behavior, request IDs, and worker cancellation.
@@ -40,7 +42,7 @@ make build
 - Worker and scheduler are lifecycle shells; job transport and scheduling behavior belong to Phase 7.
 - Readiness checks are injectable but no PostgreSQL or Redis adapters are wired yet.
 - Authentication, authorization, persistence, and application routes are not implemented.
-- The formal API error envelope remains open for the API contract work.
+- Readiness dependency adapters remain unwired until PostgreSQL and Redis are introduced.
 - No production deployment is included.
 
 ## Exit criteria
