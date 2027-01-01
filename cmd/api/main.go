@@ -10,7 +10,6 @@ import (
 
 	"github.com/dawoodalbarakani/momken-forge/internal/config"
 	"github.com/dawoodalbarakani/momken-forge/internal/httpapi"
-	"golang.org/x/sync/errgroup"
 )
 
 func main() {
@@ -29,17 +28,21 @@ func run(logger *slog.Logger) error {
 
 	srv := &http.Server{Addr:cfg.HTTPAddr, Handler:httpapi.New(logger).Handler(),
 		ReadHeaderTimeout:5*time.Second, IdleTimeout:60*time.Second}
-	group, ctx := errgroup.WithContext(ctx)
-	group.Go(func() error {
+	serverErr := make(chan error, 1)
+	go func() {
 		logger.Info("api_listening", "address", cfg.HTTPAddr, "environment", cfg.Environment)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) { return err }
-		return nil
-	})
-	group.Go(func() error {
-		<-ctx.Done()
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+			stop()
+		}
+	}()
+
+	select {
+	case err := <-serverErr:
+		return err
+	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
-	})
-	return group.Wait()
+	}
 }
