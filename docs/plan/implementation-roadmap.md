@@ -8,11 +8,11 @@ Complete. Public repository, AGPL-3.0 license, requirements, architecture, ADRs,
 
 ## Phase 1 — Core Runtime
 
-**Complete and merged to `main`.** Go 1.25.0 baseline; API, worker, and scheduler entry points; validated environment configuration; structured JSON logging; request IDs; liveness/readiness endpoints; JSON 404 envelope; graceful API shutdown; worker/scheduler cancellation; unit/integration tests. PR #1 was merged after all checks passed. Squash merge commit: `137813b3b427c25a0dc97e4322891a83feb3d6db`.
+**Complete and merged to `main`.** Go 1.25.0 baseline; API, worker, scheduler entry points; validated configuration; JSON logging; request IDs; liveness/readiness; JSON 404; graceful API shutdown; cancellation shells; tests. PR #1 merged after all checks passed. Squash commit: `137813b3b427c25a0dc97e4322891a83feb3d6db`.
 
 ## Phase 2 — Identity and Security
 
-**In progress.** Establish users, Argon2id credentials, secure opaque sessions, role authorization, object-level access checks, and audit contracts. Acceptance requires PostgreSQL persistence, HTTP authentication/CSRF integration, and negative authorization tests including object-level denial.
+**In progress.** Argon2id, server-managed sessions, PostgreSQL users/roles/permissions/session/audit persistence, login/session/logout endpoints, and CSRF cookie/header validation. Acceptance still requires rate limiting, password lifecycle, full permission administration, IDOR/privilege-escalation integration tests, and security review.
 
 ## Phase 3 — Metadata and Schema Engine
 
@@ -20,7 +20,7 @@ Define DocType/Field schemas and versioning; metadata validation; deterministic 
 
 ## Phase 4 — Document Engine
 
-Implement CRUD, naming, links, validation, optimistic concurrency, submit/cancel/amend, and transactional audit/outbox. Acceptance: PostgreSQL lifecycle integration tests pass.
+Implement CRUD, validation, links, naming, optimistic concurrency, submit/cancel/amend, and transactional audit/outbox. Acceptance: PostgreSQL lifecycle integration tests pass.
 
 ## Phase 5 — Desk and Form Engine
 

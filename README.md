@@ -1,8 +1,8 @@
 # Momken Forge
 
-Momken Forge is a modern, independent, metadata-driven application framework for business applications, built around a Go modular monolith and a Vue 3 + TypeScript RTL-first desk.
+Momken Forge is an independent metadata-driven business application framework built around a Go modular monolith and a Vue 3 + TypeScript RTL-first desk.
 
-> Status: Phase 1 — core runtime foundation implemented and verified on its feature branch; see the Phase 1 report and PR #1 for CI evidence.
+> Status: Phase 2 — identity and security foundations in progress.
 
 ## Approved decisions
 
@@ -17,23 +17,28 @@ Momken Forge is a modern, independent, metadata-driven application framework for
 
 ## Runtime
 
-The initial Go process entry points are `cmd/api`, `cmd/worker`, and `cmd/scheduler`. The API exposes `GET /health/live` and `GET /health/ready`; unknown routes return the standard JSON error envelope with a request ID. Configuration is read from `MOMKEN_ENV`, `MOMKEN_HTTP_ADDR` or `MOMKEN_HTTP_PORT`, and `MOMKEN_SHUTDOWN_TIMEOUT`.
+Processes: `cmd/api`, `cmd/worker`, `cmd/scheduler`, and `cmd/migrate`. The API exposes health endpoints and login/session/logout routes. Configure `MOMKEN_ENV`, `MOMKEN_HTTP_ADDR` or `MOMKEN_HTTP_PORT`, `MOMKEN_DATABASE_URL`, and `MOMKEN_SHUTDOWN_TIMEOUT`.
 
-Run baseline checks with `make test`, `make test-race`, `make vet`, and `make build`. CI runs these checks on feature-branch pushes and pull requests.
+Apply migrations explicitly with `go run ./cmd/migrate`, then run `go run ./cmd/api`. Production requires `MOMKEN_DATABASE_URL`.
+
+## Authentication
+
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/session`
+- `POST /api/v1/auth/logout`
+
+The session cookie is HttpOnly. The CSRF cookie is browser-readable and must be echoed in `X-CSRF-Token` for logout. Never expose the session token to JavaScript.
+
+Run `make test`, `make test-race`, `make vet`, and `make build`. CI runs integration tests against PostgreSQL 17.
 
 ## Documentation
 
-- [Product requirements](docs/product/requirements.md)
-- [System architecture](docs/architecture/system-architecture.md)
-- [Module boundaries](docs/architecture/module-boundaries.md)
-- [Security and extensions](docs/architecture/security-and-extension-model.md)
-- [Architecture decisions](docs/adr/README.md)
-- [Implementation roadmap](docs/plan/implementation-roadmap.md)
-- [Phase 0 checklist](docs/plan/phase-0.md)
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Architectural changes require an ADR. Planned features must not be described as implemented.
+- [Requirements](docs/product/requirements.md)
+- [Architecture](docs/architecture/system-architecture.md)
+- [Security](docs/architecture/security-and-extension-model.md)
+- [ADRs](docs/adr/README.md)
+- [Roadmap](docs/plan/implementation-roadmap.md)
+- [Phase 2 report](docs/plan/phase-2.md)
 
 ## License
 

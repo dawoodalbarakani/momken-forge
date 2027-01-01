@@ -1,0 +1,3 @@
+package main
+import("context";"log";"os";"time";"github.com/dawoodalbarakani/momken-forge/internal/config";"github.com/dawoodalbarakani/momken-forge/internal/postgres")
+func main(){logger:=log.New(os.Stdout,"momken-migrate: ",log.LstdFlags|log.LUTC);cfg,err:=config.Load();if err!=nil{logger.Fatal(err)};if cfg.DatabaseURL==""{logger.Fatal("MOMKEN_DATABASE_URL is required")};ctx,cancel:=context.WithTimeout(context.Background(),2*time.Minute);defer cancel();store,err:=postgres.Open(ctx,cfg.DatabaseURL);if err!=nil{logger.Fatal(err)};defer store.Close();if err:=store.Migrate(ctx);err!=nil{logger.Fatal(err)};logger.Println("database migrations are up to date")}

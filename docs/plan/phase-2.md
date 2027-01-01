@@ -1,24 +1,39 @@
 # Phase 2 — Identity and Security
 
-**Status:** In progress. This first implementation slice establishes security primitives and testable application contracts; it is not a production-ready authentication deployment.
+**Status:** In progress. Identity primitives and a first PostgreSQL-backed HTTP authentication slice are implemented. Phase 2 is not accepted as production-ready.
 
-## Implemented foundation
+## Implemented
 
-- Argon2id password hashing with per-password random salts and bounded verification parameters.
+- Argon2id password hashing with random salts and bounded verification parameters.
 - Normalized email lookup and generic invalid-credential responses.
-- Opaque random session and CSRF tokens; only SHA-256 token digests are stored through the session repository contract.
-- Session expiry checks, logout revocation contract, HttpOnly/SameSite cookie helpers, and configurable Secure cookies.
-- Authentication service contracts for user lookup, session persistence, and audit recording.
-- Login fails closed if audit recording fails and attempts to revoke the newly created session.
-- Deny-by-default RBAC and explicit owner-scoped object authorization.
-- Tests for password verification, generic login failures, audit failure rollback, session expiry, CSRF verification, and cross-user object denial.
+- Opaque random session and CSRF tokens; only SHA-256 token digests are persisted.
+- Session expiry and logout revocation.
+- PostgreSQL connection pool with explicit limits, readiness ping, embedded transactional migrations, and migration ledger.
+- Persistent users, roles, permissions, user-role assignments, sessions, and audit events.
+- PostgreSQL repositories for user lookup/provisioning, sessions, and audit writes.
+- HTTP login, current-session, and logout endpoints.
+- HttpOnly session cookie, readable SameSite CSRF cookie, and double-submit CSRF validation bound to the server-side session digest.
+- Strict JSON decoding, 1 MiB request limit, no-store auth responses, and baseline API security headers.
+- PostgreSQL integration tests for migration idempotency, user/role reads, session create/revoke, and audit persistence.
+- CI includes PostgreSQL 17 integration tests, race detector, vet, and builds.
+
+## HTTP endpoints
+
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/session`
+- `POST /api/v1/auth/logout`
+
+Set `MOMKEN_DATABASE_URL` to enable database-backed authentication. Production configuration requires it. Apply migrations explicitly with `go run ./cmd/migrate`; the API does not silently migrate the database on startup.
 
 ## Remaining before Phase 2 acceptance
 
-- PostgreSQL-backed user, role, session, and append-only audit repositories with schema migrations and transactional guarantees.
-- API login/logout/session endpoints, cookie and CSRF middleware, rate limiting, and security headers.
-- User/role administration use cases, password change/reset flows, session revocation across devices, and audit query controls.
-- Integration tests against PostgreSQL and HTTP-level IDOR/privilege-escalation tests.
-- Security review of cookie policy, CSRF origin checks, login throttling, password policy, and operational secret handling.
+- Login rate limiting and account lockout policy.
+- Password change/reset, session rotation, and administrative session revocation.
+- Role/permission administration and permission catalog enforcement across all modules.
+- Transactional session + audit writes (current service compensates by revoking a session if audit fails).
+- Database privilege separation and enforced audit immutability/retention.
+- CSRF Origin validation and full deployment cross-origin policy.
+- PostgreSQL-backed IDOR, privilege-escalation, disabled-account, and object-level authorization integration tests.
+- Security review of password policy, cookie domain/path, TLS/proxy assumptions, and secret handling.
 
-The in-memory repositories exist only in tests. The interfaces do not imply that production persistence or API authentication is already wired.
+No administrator account is seeded by migration. Bootstrap/provisioning policy remains an explicit decision before the first production installation.

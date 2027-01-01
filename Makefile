@@ -10,4 +10,4 @@ vet:
 	go vet ./...
 
 build:
-	go build ./cmd/api ./cmd/worker ./cmd/scheduler
+	go build ./cmd/api ./cmd/worker ./cmd/scheduler ./cmd/migrate

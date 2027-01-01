@@ -1,0 +1,11 @@
+CREATE TABLE users(id text PRIMARY KEY,email text NOT NULL,password_hash text NOT NULL,disabled boolean NOT NULL DEFAULT false,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX users_email_lower_uq ON users(lower(email));
+CREATE TABLE roles(name text PRIMARY KEY,description text NOT NULL DEFAULT '',created_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO roles(name,description) VALUES('administrator','Full administrative access'),('builder','Application metadata and workflow configuration'),('business_user','Business document processing') ON CONFLICT(name) DO NOTHING;
+CREATE TABLE permissions(name text PRIMARY KEY,description text NOT NULL DEFAULT '');
+CREATE TABLE role_permissions(role_name text NOT NULL REFERENCES roles(name) ON DELETE CASCADE,permission_name text NOT NULL REFERENCES permissions(name) ON DELETE CASCADE,PRIMARY KEY(role_name,permission_name));
+CREATE TABLE user_roles(user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,role_name text NOT NULL REFERENCES roles(name) ON DELETE RESTRICT,PRIMARY KEY(user_id,role_name));
+CREATE TABLE sessions(token_hash bytea PRIMARY KEY CHECK(octet_length(token_hash)=32),csrf_hash bytea NOT NULL CHECK(octet_length(csrf_hash)=32),user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at timestamptz NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX sessions_user_id_idx ON sessions(user_id);CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
+CREATE TABLE audit_events(id bigserial PRIMARY KEY,action text NOT NULL,actor_id text REFERENCES users(id) ON DELETE SET NULL,occurred_at timestamptz NOT NULL DEFAULT now(),details jsonb NOT NULL DEFAULT '{}'::jsonb);
+CREATE INDEX audit_events_actor_time_idx ON audit_events(actor_id,occurred_at DESC);CREATE INDEX audit_events_action_time_idx ON audit_events(action,occurred_at DESC);
