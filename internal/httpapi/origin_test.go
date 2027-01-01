@@ -20,7 +20,7 @@ func TestMutationRejectsCrossOriginLogin(t *testing.T) {
 func TestMutationAllowsMatchingOrigin(t *testing.T) {
 	h, _ := authHandler(t)
 	req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader("not-json"))
-	req.Header.Set("Origin", "http://localhost")
+	req.Header.Set("Origin", "http://example.com")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != 400 {
