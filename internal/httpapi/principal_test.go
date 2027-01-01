@@ -27,7 +27,7 @@ func TestAuthenticationMiddlewareBuildsPrincipalFromStoredSessionAndRoles(t *tes
 	if login.Code != http.StatusOK { t.Fatalf("login status %d: %s", login.Code, login.Body.String()) }
 
 	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		principal, ok := requestPrincipal(r)
+		principal, ok := PrincipalFromRequest(r)
 		if !ok { t.Fatal("authenticated request has no principal") }
 		if principal.UserID != "u1" || len(principal.Roles) != 1 || principal.Roles[0] != "administrator" {
 			t.Fatalf("unexpected principal: %#v", principal)
