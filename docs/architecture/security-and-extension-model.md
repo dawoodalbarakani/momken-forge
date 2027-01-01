@@ -10,7 +10,7 @@ Initial design uses secure server-managed sessions with opaque random identifier
 
 ## Authorization
 
-Support roles, operation permissions, document ownership/conditions, and field-level read/write policies. Enforce in API use cases, background jobs, exports, realtime subscriptions, and file downloads. Apply permission predicates before pagination and aggregation to avoid leaking counts or records. Hiding controls in the UI is not access control.
+Support roles, operation permissions, document ownership/conditions, and field-level read/write policies. Enforce in API use cases, background jobs, exports, realtime subscriptions, and file downloads. Apply permission predicates before pagination and aggregation to avoid leaking counts or records. Hiding controls in the UI is not access control. The HTTP runtime exposes a reusable `Server.Protect` guard that composes server-managed session authentication with the current PostgreSQL role-permission policy. Module resource resolvers must load the target record and its owner from trusted server-side storage; they may use `httpapi.PrincipalFromRequest` to obtain the authenticated user identity. Client-provided user IDs and role headers are never authoritative. Missing policy infrastructure fails closed. Existing auth endpoints are not business-resource endpoints, so object-level IDOR verification remains an acceptance gate for the document engine and subsequent modules.
 
 ## Metadata and query safety
 
