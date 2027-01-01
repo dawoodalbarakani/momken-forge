@@ -17,9 +17,9 @@ Momken Forge is a modern, independent, metadata-driven application framework for
 
 ## Runtime
 
-The initial Go process entry points are `cmd/api`, `cmd/worker`, and `cmd/scheduler`. The API exposes `GET /health/live` and `GET /health/ready`. Configuration is read from `MOMKEN_ENV`, `MOMKEN_HTTP_ADDR` or `MOMKEN_HTTP_PORT`, and `MOMKEN_SHUTDOWN_TIMEOUT`.
+The initial Go process entry points are `cmd/api`, `cmd/worker`, and `cmd/scheduler`. The API exposes `GET /health/live` and `GET /health/ready`; unknown routes return the standard JSON error envelope with a request ID. Configuration is read from `MOMKEN_ENV`, `MOMKEN_HTTP_ADDR` or `MOMKEN_HTTP_PORT`, and `MOMKEN_SHUTDOWN_TIMEOUT`.
 
-Run baseline checks with `make test`, `make test-race`, `make vet`, and `make build`.
+Run baseline checks with `make test`, `make test-race`, `make vet`, and `make build`. CI runs these checks on feature-branch pushes and pull requests.
 
 ## Documentation
 
