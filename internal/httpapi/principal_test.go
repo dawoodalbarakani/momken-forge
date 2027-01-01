@@ -65,14 +65,14 @@ func TestAuthenticationMiddlewareRejectsMissingAndRevokedSessions(t *testing.T) 
 	if revoked.Code != http.StatusUnauthorized { t.Fatalf("revoked session status %d", revoked.Code) }
 }
 
-type unavailableSessionRepository struct { authStore }
+type unavailableSessionRepository struct { *authStore }
 func (unavailableSessionRepository) FindSession(context.Context, [32]byte) (identity.Session, error) {
 	return identity.Session{}, errors.New("database unavailable")
 }
 
 func TestAuthenticationMiddlewareFailsClosedWhenSessionStoreUnavailable(t *testing.T) {
 	_, store := authHandler(t)
-	service, err := identity.NewAuthService(store, unavailableSessionRepository{authStore:*store}, store, time.Hour, true, time.Now)
+	service, err := identity.NewAuthService(store, unavailableSessionRepository{authStore:store}, store, time.Hour, true, time.Now)
 	if err != nil { t.Fatal(err) }
 	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
 	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
