@@ -1,5 +1,11 @@
 # Phase 1 — Core Runtime
 
+<badge>Complete — verified on feature branch</badge>
+
+**Verified commit:** `ce49ba577c9b3315186930bdf8d9190cde5308c8`  
+**GitHub Actions:** [Go CI run #19](https://github.com/dawoodalbarakani/momken-forge/actions/runs/53166805974) — success.  
+**Pull request:** [#1](https://github.com/dawoodalbarakani/momken-forge/pull/1) — open, not merged.
+
 ## Scope
 
 Establish the smallest reliable Go runtime foundation before implementing identity, metadata, or business modules.
