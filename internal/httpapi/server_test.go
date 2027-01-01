@@ -27,6 +27,15 @@ func TestRequestIDPreserved(t *testing.T) {
 	if got := rec.Header().Get("X-Request-ID"); got != "trace-123" { t.Fatalf("request id = %q", got) }
 }
 
+func TestInvalidRequestIDIsReplaced(t *testing.T) {
+	h := New(slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	req := httptest.NewRequest("GET", "/health/live", nil)
+	req.Header.Set("X-Request-ID", "bad\ntrace")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if got := rec.Header().Get("X-Request-ID"); got == "bad\ntrace" || got == "" { t.Fatalf("request id was not replaced: %q", got) }
+}
+
 func TestReadiness(t *testing.T) {
 	tests := []struct{name string; check ReadinessCheck; want int}{
 		{"ready", func(context.Context) error{return nil}, 200},
@@ -39,5 +48,17 @@ func TestReadiness(t *testing.T) {
 			h.ServeHTTP(rec, httptest.NewRequest("GET", "/health/ready", nil))
 			if rec.Code != tt.want { t.Fatalf("status = %d, want %d", rec.Code, tt.want) }
 		})
+	}
+}
+
+func TestNotFoundUsesAPIErrorEnvelope(t *testing.T) {
+	h := New(slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	req := httptest.NewRequest("GET", "/missing", nil)
+	req.Header.Set("X-Request-ID", "request-42")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 404 { t.Fatalf("status = %d", rec.Code) }
+	if got := rec.Body.String(); got != "{\"error\":{\"code\":\"not_found\",\"message\":\"resource not found\",\"request_id\":\"request-42\"}}\n" {
+		t.Fatalf("unexpected error body: %s", got)
 	}
 }
