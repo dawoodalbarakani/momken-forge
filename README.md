@@ -2,7 +2,7 @@
 
 Momken Forge is a modern, independent, metadata-driven application framework for business applications, built around a Go modular monolith and a Vue 3 + TypeScript RTL-first desk.
 
-> Status: Phase 0 — product foundation. The runtime and developer tools are not implemented yet.
+> Status: Phase 1 — core runtime foundation implemented and verified on its feature branch; see the Phase 1 report and PR #1 for CI evidence.
 
 ## Approved decisions
 
@@ -14,6 +14,12 @@ Momken Forge is a modern, independent, metadata-driven application framework for
 - Extensions: trusted Go server extensions and TypeScript/Vue browser extensions.
 - No Frappe or ERPNext runtime/API/data compatibility requirement.
 - License: AGPL-3.0.
+
+## Runtime
+
+The initial Go process entry points are `cmd/api`, `cmd/worker`, and `cmd/scheduler`. The API exposes `GET /health/live` and `GET /health/ready`; unknown routes return the standard JSON error envelope with a request ID. Configuration is read from `MOMKEN_ENV`, `MOMKEN_HTTP_ADDR` or `MOMKEN_HTTP_PORT`, and `MOMKEN_SHUTDOWN_TIMEOUT`.
+
+Run baseline checks with `make test`, `make test-race`, `make vet`, and `make build`. CI runs these checks on feature-branch pushes and pull requests.
 
 ## Documentation
 
