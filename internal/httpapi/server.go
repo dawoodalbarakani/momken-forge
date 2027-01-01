@@ -45,7 +45,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /health/live", s.live)
 	mux.HandleFunc("GET /health/ready", s.ready)
 	mux.Handle("POST /api/v1/auth/login", s.sameOriginGuard(http.HandlerFunc(s.login)))
-	mux.HandleFunc("GET /api/v1/auth/session", s.session)
+	mux.Handle("GET /api/v1/auth/session", s.authenticationMiddleware(http.HandlerFunc(s.session)))
 	mux.Handle("POST /api/v1/auth/logout", s.sameOriginGuard(http.HandlerFunc(s.logout)))
 	mux.Handle("POST /api/v1/auth/password", s.sameOriginGuard(http.HandlerFunc(s.changePassword)))
 	mux.HandleFunc("/", s.notFound)
