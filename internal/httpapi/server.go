@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dawoodalbarakani/momken-forge/internal/authorization"
 	"github.com/dawoodalbarakani/momken-forge/internal/identity"
 )
 
@@ -20,6 +21,7 @@ type Server struct {
 	checks []ReadinessCheck
 	auth *identity.AuthService
 	loginLimiter *LoginLimiter
+	policy authorization.PolicyLoader
 }
 
 func New(logger *slog.Logger, checks ...ReadinessCheck) *Server {
@@ -33,6 +35,19 @@ func NewWithAuth(logger *slog.Logger, auth *identity.AuthService, checks ...Read
 func NewWithAuthAndLimiter(logger *slog.Logger, auth *identity.AuthService, limiter *LoginLimiter, checks ...ReadinessCheck) *Server {
 	if limiter == nil { limiter = NewLoginLimiter(10, time.Minute, nil) }
 	return newServer(logger, auth, limiter, checks...)
+}
+
+// NewWithAuthorization configures server-side policy loading for protected module routes.
+func NewWithAuthorization(logger *slog.Logger, auth *identity.AuthService, limiter *LoginLimiter, policy authorization.PolicyLoader, checks ...ReadinessCheck) *Server {
+	server := newServer(logger, auth, limiter, checks...)
+	server.policy = policy
+	return server
+}
+
+// Protect composes session authentication with deny-by-default permission evaluation.
+// Resource identity must be resolved from trusted server-side data, never request input alone.
+func (s *Server) Protect(action string, resource authorization.ResourceResolver, next http.Handler) http.Handler {
+	return s.authenticationMiddleware(authorization.Require(s.policy, requestPrincipal, resource, action, next))
 }
 
 func newServer(logger *slog.Logger, auth *identity.AuthService, limiter *LoginLimiter, checks ...ReadinessCheck) *Server {
