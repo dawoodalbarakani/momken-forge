@@ -7,17 +7,22 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/dawoodalbarakani/momken-forge/internal/authorization"
+	"github.com/dawoodalbarakani/momken-forge/internal/identity"
 )
 
 func TestAuthenticationMiddlewareBuildsPrincipalFromStoredSessionAndRoles(t *testing.T) {
-	handler, _ := authHandler(t)
+	_, store := authHandler(t)
+	service, err := identity.NewAuthService(store, store, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
+	handler := server.Handler()
+
 	login := httptest.NewRecorder()
 	handler.ServeHTTP(login, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@example.com","password":"correct horse battery staple"}`)))
 	if login.Code != http.StatusOK { t.Fatalf("login status %d: %s", login.Code, login.Body.String()) }
 
-	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := requestPrincipal(r)
 		if !ok { t.Fatal("authenticated request has no principal") }
@@ -26,8 +31,34 @@ func TestAuthenticationMiddlewareBuildsPrincipalFromStoredSessionAndRoles(t *tes
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	// Reuse the same authenticated store and service as the login handler by
-	// constructing the middleware against the handler's backing auth fixture.
-	_ = protected
-	_ = authorization.Principal{}
+	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	for _, cookie := range login.Result().Cookies() { req.AddCookie(cookie) }
+	response := httptest.NewRecorder()
+	protected.ServeHTTP(response, req)
+	if response.Code != http.StatusNoContent { t.Fatalf("protected status %d: %s", response.Code, response.Body.String()) }
+}
+
+func TestAuthenticationMiddlewareRejectsMissingAndRevokedSessions(t *testing.T) {
+	_, store := authHandler(t)
+	service, err := identity.NewAuthService(store, store, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
+	protected := server.authenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+
+	missing := httptest.NewRecorder()
+	protected.ServeHTTP(missing, httptest.NewRequest(http.MethodGet, "/protected", nil))
+	if missing.Code != http.StatusUnauthorized { t.Fatalf("missing session status %d", missing.Code) }
+
+	login := httptest.NewRecorder()
+	server.Handler().ServeHTTP(login, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@example.com","password":"correct horse battery staple"}`)))
+	var token string
+	for _, cookie := range login.Result().Cookies() { if cookie.Name == "momken_session" { token = cookie.Value } }
+	if token == "" { t.Fatal("login did not issue session token") }
+	if err := service.Logout(t.Context(), token); err != nil { t.Fatal(err) }
+
+	req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	req.AddCookie(&http.Cookie{Name: "momken_session", Value: token})
+	revoked := httptest.NewRecorder()
+	protected.ServeHTTP(revoked, req)
+	if revoked.Code != http.StatusUnauthorized { t.Fatalf("revoked session status %d", revoked.Code) }
 }
