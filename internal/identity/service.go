@@ -16,14 +16,16 @@ func(s *AuthService)Login(ctx context.Context,email,password string)(LoginResult
  user,err:=s.users.FindUserByEmail(ctx,normalized);if err!=nil||user.Disabled{return LoginResult{},ErrInvalidCredentials}
  valid,err:=VerifyPassword(user.PasswordHash,password);if err!=nil||!valid{return LoginResult{},ErrInvalidCredentials}
  now:=s.now().UTC();session,credentials,err:=NewSession(user.ID,now,s.sessionTTL);if err!=nil{return LoginResult{},err}
- if err:=s.sessions.CreateSession(ctx,session);err!=nil{return LoginResult{},err}
- if err:=s.audit.Record(ctx,AuditEvent{Action:"identity.login_succeeded",ActorID:user.ID,OccurredAt:now});err!=nil{_ = s.sessions.DeleteSession(ctx,session.TokenHash);return LoginResult{},errors.New("unable to complete authentication")}
+ event:=AuditEvent{Action:"identity.login_succeeded",ActorID:user.ID,OccurredAt:now}
+ if atomicWriter,ok:=s.sessions.(SessionAuditRepository);ok{
+  if err:=atomicWriter.CreateSessionWithAudit(ctx,session,event);err!=nil{return LoginResult{},err}
+ }else{
+  if err:=s.sessions.CreateSession(ctx,session);err!=nil{return LoginResult{},err}
+  if err:=s.audit.Record(ctx,event);err!=nil{_ = s.sessions.DeleteSession(ctx,session.TokenHash);return LoginResult{},errors.New("unable to complete authentication")}
+ }
  user.Email=normalized;return LoginResult{User:user.Clone(),Credentials:credentials},nil
 }
-func(s *AuthService)ResolveSession(ctx context.Context,token string)(Session,error){
- if strings.TrimSpace(token)==""{return Session{},ErrSessionNotFound};session,err:=s.sessions.FindSession(ctx,tokenDigest(token))
- if err!=nil||!session.ExpiresAt.After(s.now()){return Session{},ErrSessionNotFound};return session,nil
-}
+func(s *AuthService)ResolveSession(ctx context.Context,token string)(Session,error){if strings.TrimSpace(token)==""{return Session{},ErrSessionNotFound};session,err:=s.sessions.FindSession(ctx,tokenDigest(token));if err!=nil||!session.ExpiresAt.After(s.now()){return Session{},ErrSessionNotFound};return session,nil}
 func(s *AuthService)UserByID(ctx context.Context,id string)(User,error){if strings.TrimSpace(id)==""{return User{},ErrUserNotFound};return s.users.FindUserByID(ctx,id)}
 func(s *AuthService)Logout(ctx context.Context,token string)error{if strings.TrimSpace(token)==""{return nil};return s.sessions.DeleteSession(ctx,tokenDigest(token))}
 func(s *AuthService)SecureCookies()bool{return s.secureCookies}

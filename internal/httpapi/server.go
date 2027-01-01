@@ -2,10 +2,11 @@ package httpapi
 
 import("context";"crypto/rand";"encoding/hex";"encoding/json";"log/slog";"net/http";"strings";"time";"github.com/dawoodalbarakani/momken-forge/internal/identity")
 type ReadinessCheck func(context.Context)error
-type Server struct{logger *slog.Logger;checks []ReadinessCheck;auth *identity.AuthService}
-func New(logger *slog.Logger,checks ...ReadinessCheck)*Server{return newServer(logger,nil,checks...)}
-func NewWithAuth(logger *slog.Logger,auth *identity.AuthService,checks ...ReadinessCheck)*Server{return newServer(logger,auth,checks...)}
-func newServer(logger *slog.Logger,auth *identity.AuthService,checks ...ReadinessCheck)*Server{if logger==nil{logger=slog.Default()};return &Server{logger:logger,checks:checks,auth:auth}}
+type Server struct{logger *slog.Logger;checks []ReadinessCheck;auth *identity.AuthService;loginLimiter *LoginLimiter}
+func New(logger *slog.Logger,checks ...ReadinessCheck)*Server{return newServer(logger,nil,nil,checks...)}
+func NewWithAuth(logger *slog.Logger,auth *identity.AuthService,checks ...ReadinessCheck)*Server{return newServer(logger,auth,NewLoginLimiter(10,time.Minute,nil),checks...)}
+func NewWithAuthAndLimiter(logger *slog.Logger,auth *identity.AuthService,limiter *LoginLimiter,checks ...ReadinessCheck)*Server{if limiter==nil{limiter=NewLoginLimiter(10,time.Minute,nil)};return newServer(logger,auth,limiter,checks...)}
+func newServer(logger *slog.Logger,auth *identity.AuthService,limiter *LoginLimiter,checks ...ReadinessCheck)*Server{if logger==nil{logger=slog.Default()};return &Server{logger:logger,checks:checks,auth:auth,loginLimiter:limiter}}
 func(s *Server)Handler()http.Handler{mux:=http.NewServeMux();mux.HandleFunc("GET /health/live",s.live);mux.HandleFunc("GET /health/ready",s.ready);mux.HandleFunc("POST /api/v1/auth/login",s.login);mux.HandleFunc("GET /api/v1/auth/session",s.session);mux.HandleFunc("POST /api/v1/auth/logout",s.logout);mux.HandleFunc("/",s.notFound);return s.securityHeaders(s.requestID(mux))}
 func(s *Server)live(w http.ResponseWriter,_ *http.Request){writeJSON(w,200,map[string]string{"status":"ok"})}
 func(s *Server)ready(w http.ResponseWriter,r *http.Request){for _,check:=range s.checks{if err:=check(r.Context());err!=nil{writeJSON(w,503,map[string]string{"status":"not_ready"});return}};writeJSON(w,200,map[string]string{"status":"ready"})}

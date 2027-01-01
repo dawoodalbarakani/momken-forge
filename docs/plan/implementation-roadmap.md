@@ -12,7 +12,7 @@ Complete. Public repository, AGPL-3.0 license, requirements, architecture, ADRs,
 
 ## Phase 2 — Identity and Security
 
-**In progress.** Argon2id, server-managed sessions, PostgreSQL users/roles/permissions/session/audit persistence, login/session/logout endpoints, and CSRF cookie/header validation. Acceptance still requires rate limiting, password lifecycle, full permission administration, IDOR/privilege-escalation integration tests, and security review.
+**In progress.** Argon2id, server-managed sessions, PostgreSQL users/roles/permissions/session/audit persistence, login/session/logout endpoints, CSRF cookie/header validation, per-identity login throttling, atomic login/session audit writes, and append-only audit events. Acceptance still requires password lifecycle, full permission administration, IDOR/privilege-escalation integration tests, and security review.
 
 ## Phase 3 — Metadata and Schema Engine
 
