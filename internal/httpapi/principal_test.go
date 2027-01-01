@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dawoodalbarakani/momken-forge/internal/authorization"
 	"github.com/dawoodalbarakani/momken-forge/internal/identity"
 )
 
@@ -98,4 +99,60 @@ func TestAuthenticationMiddlewareRejectsDisabledUser(t *testing.T) {
 	response := httptest.NewRecorder()
 	protected.ServeHTTP(response, req)
 	if response.Code != http.StatusUnauthorized { t.Fatalf("disabled user status %d", response.Code) }
+}
+
+
+type principalTestPolicyLoader struct { policy authorization.Policy; err error }
+func (l principalTestPolicyLoader) LoadAuthorizationPolicy(context.Context) (authorization.Policy, error) { return l.policy, l.err }
+
+func TestProtectComposesSessionAndPermissionChecks(t *testing.T) {
+	_, store := authHandler(t)
+	service, err := identity.NewAuthService(store, store, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	policy := principalTestPolicyLoader{policy: authorization.Policy{
+		RolePermissions: map[string]map[string]bool{"administrator": {"record:read:any": true}},
+		OwnerPermissions: map[string]bool{"record:read:own": true},
+	}}
+	server := NewWithAuthorization(slog.New(slog.NewTextHandler(io.Discard, nil)), service, nil, policy)
+	login := httptest.NewRecorder()
+	server.Handler().ServeHTTP(login, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@example.com","password":"correct horse battery staple"}`)))
+	if login.Code != http.StatusOK { t.Fatalf("login status %d: %s", login.Code, login.Body.String()) }
+
+	resource := func(*http.Request) (authorization.Resource, error) {
+		return authorization.Resource{Type:"record", ID:"r-1", Owner:"u2"}, nil
+	}
+	protected := server.Protect("record:read:any", resource, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/records/r-1", nil)
+	for _, cookie := range login.Result().Cookies() { req.AddCookie(cookie) }
+	req.Header.Set("X-User-ID", "u2")
+	req.Header.Set("X-Roles", "superadmin")
+	response := httptest.NewRecorder()
+	protected.ServeHTTP(response, req)
+	if response.Code != http.StatusNoContent { t.Fatalf("authorized status %d: %s", response.Code, response.Body.String()) }
+
+	ownerOnly := server.Protect("record:read:own", resource, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Fatal("cross-user resource must not reach handler")
+	}))
+	response = httptest.NewRecorder()
+	ownerOnly.ServeHTTP(response, req)
+	if response.Code != http.StatusForbidden { t.Fatalf("cross-user status %d: %s", response.Code, response.Body.String()) }
+}
+
+func TestProtectFailsClosedWithoutPolicyLoader(t *testing.T) {
+	_, store := authHandler(t)
+	service, err := identity.NewAuthService(store, store, store, time.Hour, true, time.Now)
+	if err != nil { t.Fatal(err) }
+	server := NewWithAuth(slog.New(slog.NewTextHandler(io.Discard, nil)), service)
+	login := httptest.NewRecorder()
+	server.Handler().ServeHTTP(login, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@example.com","password":"correct horse battery staple"}`)))
+	req := httptest.NewRequest(http.MethodGet, "/records/r-1", nil)
+	for _, cookie := range login.Result().Cookies() { req.AddCookie(cookie) }
+	handler := server.Protect("record:read:any", func(*http.Request) (authorization.Resource, error) {
+		return authorization.Resource{Type:"record", ID:"r-1"}, nil
+	}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("handler must not run") }))
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, req)
+	if response.Code != http.StatusServiceUnavailable { t.Fatalf("status %d: %s", response.Code, response.Body.String()) }
 }
