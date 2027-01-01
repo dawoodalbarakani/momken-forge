@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"time"
@@ -22,35 +23,42 @@ func main() {
 
 func run(logger *slog.Logger) error {
 	cfg, err := config.Load()
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	ctx, stop := signalContext()
 	defer stop()
 
-	srv := &http.Server{Addr:cfg.HTTPAddr, Handler:httpapi.New(logger).Handler(),
-		ReadHeaderTimeout:5*time.Second, IdleTimeout:60*time.Second}
+	listener, err := net.Listen("tcp", cfg.HTTPAddr)
+	if err != nil {
+		return err
+	}
+	server := &http.Server{
+		Addr: cfg.HTTPAddr, Handler: httpapi.New(logger).Handler(),
+		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second,
+	}
+	return serveListener(ctx, server, listener, cfg.ShutdownTimeout)
+}
+
+func serveListener(ctx context.Context, server *http.Server, listener net.Listener, shutdownTimeout time.Duration) error {
 	serverErr := make(chan error, 1)
 	go func() {
-		logger.Info("api_listening", "address", cfg.HTTPAddr, "environment", cfg.Environment)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverErr <- err
-			stop()
+		err := server.Serve(listener)
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
 		}
+		serverErr <- err
 	}()
 
 	select {
 	case err := <-serverErr:
 		return err
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer cancel()
-		if err := srv.Shutdown(shutdownCtx); err != nil {
+		if err := server.Shutdown(shutdownCtx); err != nil {
 			return err
 		}
-		select {
-		case serveErr := <-serverErr:
-			return serveErr
-		default:
-			return nil
-		}
+		return <-serverErr
 	}
 }
