@@ -1,0 +1,47 @@
+name: Go CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go tests and static checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.0'
+          cache: true
+      - name: Verify repository foundation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s LICENSE
+          test -s README.md
+          test -s CONTRIBUTING.md
+          test -s docs/product/requirements.md
+          test -s docs/architecture/system-architecture.md
+          test -s docs/plan/implementation-roadmap.md
+      - name: Run unit tests
+        run: go test ./...
+      - name: Run race detector
+        run: go test -race ./...
+      - name: Run go vet
+        run: go vet ./...
+      - name: Build process entry points
+        run: go build ./cmd/api ./cmd/worker ./cmd/scheduler
+      - name: Check committed whitespace
+        run: git show --check --oneline HEAD
