@@ -22,6 +22,7 @@ type Server struct {
 	auth *identity.AuthService
 	loginLimiter *LoginLimiter
 	policy authorization.PolicyLoader
+	security roleAdministrationStore
 }
 
 func New(logger *slog.Logger, checks ...ReadinessCheck) *Server {
@@ -42,6 +43,7 @@ func NewWithAuthorization(logger *slog.Logger, auth *identity.AuthService, limit
 	if limiter == nil { limiter = NewLoginLimiter(10, time.Minute, nil) }
 	server := newServer(logger, auth, limiter, checks...)
 	server.policy = policy
+	if security, ok := policy.(roleAdministrationStore); ok { server.security = security }
 	return server
 }
 
@@ -64,6 +66,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/auth/session", s.authenticationMiddleware(http.HandlerFunc(s.session)))
 	mux.Handle("POST /api/v1/auth/logout", s.sameOriginGuard(http.HandlerFunc(s.logout)))
 	mux.Handle("POST /api/v1/auth/password", s.sameOriginGuard(http.HandlerFunc(s.changePassword)))
+	s.registerSecurityRoutes(mux)
 	mux.HandleFunc("/", s.notFound)
 	return s.securityHeaders(s.requestID(mux))
 }

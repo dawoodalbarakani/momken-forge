@@ -7,25 +7,17 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/dawoodalbarakani/momken-forge/internal/identity"
 )
 
-type RoleSummary struct {
-	Name string `json:"name"`
-	Description string `json:"description"`
-}
-
-type PermissionSummary struct {
-	Name string `json:"name"`
-	Description string `json:"description"`
-}
-
-func (s *Store) ListRoles(ctx context.Context) ([]RoleSummary, error) {
+func (s *Store) ListRoles(ctx context.Context) ([]identity.RoleSummary, error) {
 	rows, err := s.pool.Query(ctx, `SELECT name, description FROM roles ORDER BY name`)
 	if err != nil { return nil, fmt.Errorf("list roles: %w", err) }
 	defer rows.Close()
-	result := make([]RoleSummary, 0)
+	result := make([]identity.RoleSummary, 0)
 	for rows.Next() {
-		var item RoleSummary
+		var item identity.RoleSummary
 		if err := rows.Scan(&item.Name, &item.Description); err != nil { return nil, fmt.Errorf("scan role: %w", err) }
 		result = append(result, item)
 	}
@@ -33,13 +25,13 @@ func (s *Store) ListRoles(ctx context.Context) ([]RoleSummary, error) {
 	return result, nil
 }
 
-func (s *Store) ListPermissions(ctx context.Context) ([]PermissionSummary, error) {
+func (s *Store) ListPermissions(ctx context.Context) ([]identity.PermissionSummary, error) {
 	rows, err := s.pool.Query(ctx, `SELECT name, description FROM permissions ORDER BY name`)
 	if err != nil { return nil, fmt.Errorf("list permissions: %w", err) }
 	defer rows.Close()
-	result := make([]PermissionSummary, 0)
+	result := make([]identity.PermissionSummary, 0)
 	for rows.Next() {
-		var item PermissionSummary
+		var item identity.PermissionSummary
 		if err := rows.Scan(&item.Name, &item.Description); err != nil { return nil, fmt.Errorf("scan permission: %w", err) }
 		result = append(result, item)
 	}
@@ -48,10 +40,12 @@ func (s *Store) ListPermissions(ctx context.Context) ([]PermissionSummary, error
 }
 
 func (s *Store) ListRolePermissions(ctx context.Context, role string) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT permission_name FROM role_permissions
-		WHERE role_name = $1 ORDER BY permission_name
-	`, role)
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM roles WHERE name=$1)`, role).Scan(&exists); err != nil {
+		return nil, fmt.Errorf("check role: %w", err)
+	}
+	if !exists { return nil, fmt.Errorf("%w: %s", identity.ErrRoleNotFound, role) }
+	rows, err := s.pool.Query(ctx, `SELECT permission_name FROM role_permissions WHERE role_name=$1 ORDER BY permission_name`, role)
 	if err != nil { return nil, fmt.Errorf("list role permissions: %w", err) }
 	defer rows.Close()
 	result := make([]string, 0)
@@ -65,12 +59,10 @@ func (s *Store) ListRolePermissions(ctx context.Context, role string) ([]string,
 }
 
 // ReplaceRolePermissions atomically replaces a role's grants and writes an audit event.
-// The built-in administrator role is immutable through this application-level workflow.
 func (s *Store) ReplaceRolePermissions(ctx context.Context, role string, permissions []string, actorID string) error {
-	role = strings.TrimSpace(role)
-	actorID = strings.TrimSpace(actorID)
+	role, actorID = strings.TrimSpace(role), strings.TrimSpace(actorID)
 	if role == "" || actorID == "" { return errors.New("role and audit actor are required") }
-	if role == "administrator" { return errors.New("administrator role grants cannot be changed through role administration") }
+	if role == "administrator" { return identity.ErrImmutableRole }
 
 	unique := make(map[string]struct{}, len(permissions))
 	for _, permission := range permissions {
@@ -90,17 +82,14 @@ func (s *Store) ReplaceRolePermissions(ctx context.Context, role string, permiss
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM roles WHERE name=$1)`, role).Scan(&exists); err != nil {
 		return fmt.Errorf("check role: %w", err)
 	}
-	if !exists { return fmt.Errorf("unknown role %q", role) }
+	if !exists { return fmt.Errorf("%w: %s", identity.ErrRoleNotFound, role) }
 
 	for _, permission := range names {
-		var exists bool
+		if permission == "permissions.manage" { return identity.ErrPermissionDelegation }
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM permissions WHERE name=$1)`, permission).Scan(&exists); err != nil {
 			return fmt.Errorf("check permission %q: %w", permission, err)
 		}
-		if !exists { return fmt.Errorf("unknown permission %q", permission) }
-		if permission == "permissions.manage" {
-			return errors.New("permissions.manage cannot be delegated to another role")
-		}
+		if !exists { return fmt.Errorf("%w: %s", identity.ErrPermissionNotFound, permission) }
 	}
 
 	if _, err := tx.Exec(ctx, `DELETE FROM role_permissions WHERE role_name=$1`, role); err != nil {

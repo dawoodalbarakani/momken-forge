@@ -14,6 +14,7 @@
 - Atomic login/session/audit and password-update/session-rotation/audit transactions.
 - Append-only audit-event trigger and non-empty action constraint.
 - HTTP login, current-session, logout, and password-change endpoints.
+- Protected security administration endpoints for role catalog, permission catalog, role grants, and audited role-permission replacement. Read routes require `permissions.read`; mutation requires `permissions.manage`, same-origin validation, and session-bound CSRF. The built-in administrator role cannot be edited through this API, and `permissions.manage` cannot be delegated.
 - HttpOnly session cookie, readable SameSite CSRF cookie, and double-submit CSRF validation bound to the server-side session digest.
 - Versioned baseline permission catalog with least-privilege grants for administrator, builder, and business_user roles. The migration grants capabilities to the administrator role but never creates an administrator account or credentials.
 - Per-IP-and-normalized-email login throttling with bounded in-memory buckets and Retry-After responses. RemoteAddr is used; forwarded headers are not trusted. This remains process-local and is not suitable as the final multi-process control.
@@ -31,13 +32,17 @@
 - `GET /api/v1/auth/session`
 - `POST /api/v1/auth/logout`
 - `POST /api/v1/auth/password`
+- `GET /api/v1/security/roles`
+- `GET /api/v1/security/permissions`
+- `GET /api/v1/security/roles/{role}/permissions`
+- `PUT /api/v1/security/roles/{role}/permissions`
 
 Set `MOMKEN_DATABASE_URL` to enable database-backed authentication. Production configuration requires it. Apply migrations explicitly with `go run ./cmd/migrate`; the API does not silently migrate the database on startup.
 
 ## Remaining before Phase 2 acceptance
 
 - Password reset/recovery and administrative session revocation.
-- Role/permission administration endpoints and audited mutation workflows. The baseline catalog and default role grants are seeded; they are not yet manageable through an API.
+- Role creation/deletion and permission-catalog mutation are intentionally not exposed yet; only existing role grants can be replaced.
 - Distributed/persistent login throttling for multi-process deployments; current limiter is process-local.
 - Full deployment cross-origin policy, including an explicit production origin allow-list and trusted-proxy/TLS deployment contract.
 - PostgreSQL-backed IDOR and privilege-escalation tests against real business resources. No document/business routes exist yet, so route-level resource authorization cannot be claimed complete; the reusable guard and principal integration are ready for module routes.
