@@ -8,7 +8,7 @@ Finalize product requirements and architecture; create public repository and AGP
 
 ## Phase 1 — Core Runtime
 
-Pin Go 1.25.0. Establish API, worker, and scheduler process entry points; validated environment configuration; JSON structured logging; request IDs; liveness/readiness endpoints; graceful API shutdown; worker/scheduler signal cancellation; and unit tests. Remaining in this phase: formal error envelope, dependency-backed readiness probes, and process lifecycle integration tests. Acceptance: unit tests, race detector, vet, and all three builds pass in CI.
+Pin Go 1.25.0. Establish API, worker, and scheduler process entry points; validated environment configuration; JSON structured logging; request IDs; liveness/readiness endpoints; graceful API shutdown; worker/scheduler signal cancellation; and unit tests. Remaining in this phase: dependency-backed readiness probes and process lifecycle integration tests. Acceptance: unit tests, race detector, vet, and all three builds pass in CI.
 
 ## Phase 2 — Identity and Security
 
