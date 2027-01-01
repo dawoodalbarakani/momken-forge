@@ -2,7 +2,7 @@
 
 Momken Forge is a modern, independent, metadata-driven application framework for business applications, built around a Go modular monolith and a Vue 3 + TypeScript RTL-first desk.
 
-> Status: Phase 1 — core runtime foundation in progress. API, worker, and scheduler entry points plus configuration, health checks, request IDs, and baseline tests are being established.
+> Status: Phase 1 — core runtime foundation implemented and verified on its feature branch; see the Phase 1 report and PR #1 for CI evidence.
 
 ## Approved decisions
 
