@@ -1,6 +1,6 @@
 # Phase 1 — Core Runtime
 
-<badge>Complete — verified on feature branch</badge>
+**Status: Complete — verified on feature branch.**
 
 **Verified commit:** `ce49ba577c9b3315186930bdf8d9190cde5308c8`  
 **GitHub Actions:** [Go CI run #19](https://github.com/dawoodalbarakani/momken-forge/actions/runs/53166805974) — success.  
