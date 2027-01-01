@@ -15,8 +15,13 @@
 - Append-only audit-event trigger and non-empty action constraint.
 - HTTP login, current-session, logout, and password-change endpoints.
 - HttpOnly session cookie, readable SameSite CSRF cookie, and double-submit CSRF validation bound to the server-side session digest.
+- Versioned baseline permission catalog with least-privilege grants for administrator, builder, and business_user roles. The migration grants capabilities to the administrator role but never creates an administrator account or credentials.
 - Per-IP-and-normalized-email login throttling with bounded in-memory buckets and Retry-After responses. RemoteAddr is used; forwarded headers are not trusted. This remains process-local and is not suitable as the final multi-process control.
-- Strict JSON decoding, 1 MiB request limit, no-store auth responses, and baseline API security headers.\n- Same-origin validation for browser state-changing authentication requests; originless non-browser clients continue to rely on the independent CSRF double-submit check.\n- HTTP authentication middleware resolves opaque sessions and current user roles from server-side storage, rejects revoked/expired sessions and disabled users, and fails closed on infrastructure errors.\n- API runtime is wired to the PostgreSQL role-permission policy loader. `Server.Protect` composes session authentication with deny-by-default policy evaluation for module routes; module resource resolvers must obtain authoritative resource ownership from server-side storage.\n- Tests verify trusted principal construction, rejection of forged identity headers, role-based authorization, cross-user ownership denial, missing policy fail-closed behavior, disabled accounts, and unavailable session storage.
+- Strict JSON decoding, 1 MiB request limit, no-store auth responses, and baseline API security headers.
+- Same-origin validation for browser state-changing authentication requests; originless non-browser clients continue to rely on the independent CSRF double-submit check.
+- HTTP authentication middleware resolves opaque sessions and current user roles from server-side storage, rejects revoked/expired sessions and disabled users, and fails closed on infrastructure errors.
+- API runtime is wired to the PostgreSQL role-permission policy loader. `Server.Protect` composes session authentication with deny-by-default policy evaluation for module routes; module resource resolvers must obtain authoritative resource ownership from server-side storage.
+- Tests verify trusted principal construction, rejection of forged identity headers, role-based authorization, cross-user ownership denial, missing policy fail-closed behavior, disabled accounts, and unavailable session storage.
 - PostgreSQL integration tests for migration idempotency, user/role reads, session create/revoke, atomic login/audit rollback, audit immutability, and atomic password rotation.
 - CI includes PostgreSQL 17 integration tests, race detector, vet, and builds.
 
@@ -32,10 +37,11 @@ Set `MOMKEN_DATABASE_URL` to enable database-backed authentication. Production c
 ## Remaining before Phase 2 acceptance
 
 - Password reset/recovery and administrative session revocation.
-- Role/permission administration, permission-catalog governance, and enforcement on every future module route.
+- Role/permission administration endpoints and audited mutation workflows. The baseline catalog and default role grants are seeded; they are not yet manageable through an API.
 - Distributed/persistent login throttling for multi-process deployments; current limiter is process-local.
 - Full deployment cross-origin policy, including an explicit production origin allow-list and trusted-proxy/TLS deployment contract.
 - PostgreSQL-backed IDOR and privilege-escalation tests against real business resources. No document/business routes exist yet, so route-level resource authorization cannot be claimed complete; the reusable guard and principal integration are ready for module routes.
+- Persisted ownership-scoped permission rules. Owner permissions are currently supported by the policy model but are not loaded from PostgreSQL.
 - Database privilege separation and audit retention/export policy.
 - Security review of password policy, cookie domain/path, TLS/proxy assumptions, and secret handling.
 
